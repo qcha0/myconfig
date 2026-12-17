@@ -19,6 +19,13 @@ esac
 
 esc() { printf '%s' "$1" | sed 's/[\\&|]/\\&/g'; }
 
+# QX 侧强制拉 URI 列表（含 hysteria2），由模板里的资源解析器转换（需 QX 1.9.0 build 965+）
+case "$URL" in
+  *flag=qx*) QX_URL="$URL" ;;
+  *\?*) QX_URL="$URL&flag=qx" ;;
+  *) QX_URL="$URL?flag=qx" ;;
+esac
+
 OLD=""
 [ -f "$URL_FILE" ] && OLD=$(sed -n '1p' "$URL_FILE" | tr -d '\r')
 
@@ -29,7 +36,7 @@ chmod 600 "$URL_FILE"
 Q="$ROOT/QuantumultX.conf"
 QLOCAL="$ROOT/QuantumultX.local.conf"
 if [ -f "$Q" ]; then
-  URL_ESC=$(esc "$URL")
+  URL_ESC=$(esc "$QX_URL")
   sed "s|__SUBSCRIPTION_URL__|$URL_ESC|g" "$Q" > "$QLOCAL"
   chmod 600 "$QLOCAL"
 fi

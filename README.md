@@ -136,6 +136,12 @@ OpenWrt < 24.10 / firewall3 可以用 OpenClash 导入同一份 `mihomo/router.y
 
 仓库里的 `QuantumultX.conf` 是模板，订阅地址为 `__SUBSCRIPTION_URL__`，直接导入会报格式错误。
 
+- **版本要求**：QX **1.9.0 (build 965) 及以上**才原生支持 `hysteria2`（含 TCP/UDP 转发、Salamander 混淆、端口跳跃）；低于此版本会跳过机场订阅里的 hy2 节点并提示升级。
+- **节点获取**：`set-subscription.sh` 自动在订阅地址后追加 `?flag=qx`，让机场返回含 `hysteria2://` / `hy2://` 的 URI 列表，再由 KOP-XIAO 资源解析器转换成 QX 原生 `hysteria2=` 节点。
+- **功能范围**：只保留代理/分流/DNS；未启用 `rewrite`、`rewrite_remote`、`task_local`、`http_backend`、`mitm`，不需要安装或信任 MITM 证书。
+- **嗅探与内网**：QX 自动嗅探 HTTP/TLS 域名，没有独立 `sniffer` 开关。若需要与 OpenVPN 等内网 VPN 同时开启，请在 `[general]` 的 `dns_exclusion_list` 加入内网域名、在 `[dns]` 追加 `server = /*.内网域名/system`、在 `excluded_routes` 追加内网网段（修改后重启 QX 隧道/VPN 生效）。模板默认保留私网段直连，不预置具体内网域名/网段。
+- **DNS/UDP**：默认走 DoH（AliDNS + DNSPod），国内 CDN/大厂域名走指定国内 DNS；保留 `udp_drop_list = STUN, QUIC`、`fallback_udp_policy = reject`，hysteria2 节点自身到服务器的 UDP 出站不受影响。
+
 ## 配置说明
 
 ### 节点与规则来源
@@ -146,6 +152,9 @@ OpenWrt < 24.10 / firewall3 可以用 OpenClash 导入同一份 `mihomo/router.y
 | [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script) | 日常服务（微信、B站、YouTube、Google、Netflix、Telegram、X、PayPal、微软、Apple、Steam、游戏、Crypto…） | 24h |
 | [VPSDance/ai-proxy-rules](https://github.com/VPSDance/ai-proxy-rules) | AI 按厂商：OpenAI(含 Codex)、Anthropic、Gemini、xAI | 24h |
 | [TG-Twilight/AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) | 广告（`behavior: domain`） | 24h |
+| [KOP-XIAO/QuantumultX](https://github.com/KOP-XIAO/QuantumultX) resource-parser.js（仅 QX） | 把含 hysteria2 的 URI 订阅转成 QX 原生节点 | 在线引用 |
+| [enriquephl/QuantumultX_config](https://github.com/enriquephl/QuantumultX_config) `Whitelist.snippet`、`EmailDirect.snippet`（仅 QX） | 分流修正、SMTP 直连、App Store `alias` | 24h |
+| [ddgksf2013/Filter](https://github.com/ddgksf2013/Filter) `Unbreak.list`（仅 QX） | 修正被广告规则误伤的域名（解析器转 QX 语法） | 24h |
 | [felixonmars/dnsmasq-china-list](https://github.com/felixonmars/dnsmasq-china-list) | 仅路由器 dnsmasq 的 CN 域名分流 | 手动运行脚本 |
 
 注意：blackmatrix7 的 Clash 目录把“域名 + IP”拆开了；带 IP 段的列表（China、Apple、Netflix、GlobalMedia）必须使用 `*_Classical_No_Resolve.yaml`，否则只剩域名部分。仓库里已经按此处理。
